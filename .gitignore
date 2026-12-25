@@ -10,6 +10,7 @@
 !/archive/
 !/sql/
 !/.gitignore
+!/.github/
 !/LICENSE
 !/README.md
 !/SECURITY.md
