@@ -1,0 +1,110 @@
+[package]
+name = "tokenbuddy"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "AGPL-3.0-only"
+readme = "README.md"
+description = "Local-first desktop AI agent workbench with a main assistant, sub-agents, approvals, memory, and project tooling."
+
+[lib]
+name = "harness"
+path = "src/lib.rs"
+
+# 产品只产出一个可执行文件：tokenbuddy.exe（桌面壳 + 内核同进程）。
+# 其余 demo / fakellm / llmcheck 是开发自检工具，移到 src/devbin 并用
+# `devtools` feature 门控 —— 默认 `cargo build` / `cargo build --release`
+# 不会在 target 里留下一堆让人分不清该双击哪个的 exe。
+[[bin]]
+name = "tokenbuddy"
+path = "src/bin/tokenbuddy.rs"
+
+[[bin]]
+name = "demo"
+path = "src/devbin/demo.rs"
+required-features = ["devtools"]
+
+[[bin]]
+name = "fakellm"
+path = "src/devbin/fakellm.rs"
+required-features = ["devtools"]
+
+[[bin]]
+name = "llmcheck"
+path = "src/devbin/llmcheck.rs"
+required-features = ["devtools"]
+
+[build-dependencies]
+# 把头像生成的 .ico 和版本信息写进 exe；Windows 标题栏、资源管理器、
+# 快捷方式才会显示同一个图标。
+winres = "0.1"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["clock"] }
+thiserror = "2"
+uuid = { version = "1", features = ["v7"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+regex = "1"
+futures = "0.3"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "macros", "sync", "net", "process", "fs"] }
+axum = { version = "0.8", features = ["ws", "multipart"] }
+tower-http = { version = "0.6", features = ["cors", "fs", "trace", "set-header"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# 类型契约双向同步（可选）：cargo run --features ts --bin gen-ts
+ts-rs = { version = "10", optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "http2", "stream"] }
+# 内置无头浏览器：直接连本机 Chrome/Edge 的 DevTools WebSocket，
+# 不依赖 Playwright/Puppeteer，也不额外装浏览器。
+tokio-tungstenite = { version = "0.29", features = ["connect"] }
+base64 = "0.22"
+wry = "0.57.2"
+tao = "0.37.2"
+# 项目选择里的「打开文件夹」：原生目录选择框。只在小体积封装里用，
+# 不引入整套 UI 框架。
+rfd = "0.14.1"
+
+# Windows 作业对象：给 shell.exec 一个真的进程边界。
+# 用 windows-sys（纯 FFI 声明、无 bindgen、不进编译期工具链）而不是 windows crate ——
+# 这里只需要五个函数和一个结构体，不值得为此拖进整套 WinRT 绑定。
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# 桌面观察 / 原生输入：UIA 接口在 windows-sys 里只有 C 风格声明，没有 COM vtable；
+# 直接加 windows crate 只为这套 Win32 自动化。其余简单 Win32 仍走 windows-sys。
+# 版本与 wry/tao 已在 Cargo.lock 里的 windows 0.62 对齐，不额外下载新版本。
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+png = "0.18"
+# 托盘图标：关窗收进托盘（不再直接杀进程），托盘菜单里才有真正的「退出」。
+# 不启用默认的 libappindicator feature —— 那是 Linux 的，Windows 用不到还拖 gtk。
+tray-icon = { version = "0.27", default-features = false }
+
+[features]
+default = []
+ts = ["dep:ts-rs"]
+# 仅开发自检用：cargo build --features devtools --bins
+devtools = []
+
+# 打包给别人的机器时，体积优先
+[profile.release]
+lto = "thin"
+strip = true

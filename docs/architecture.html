@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Agent Harness · 3D 办公室架构方案 v1.2</title>
+<style>
+  :root{
+    --paper:#f8f7f4;
+    --card:#ffffff;
+    --ink:#17181c;
+    --ink-2:#42454f;
+    --ink-3:#767c8a;
+    --line:#e4e2dc;
+    --line-2:#d6d3ca;
+    --accent:#2f5bea;
+    --accent-soft:#eef2fe;
+    --warn:#d97706;
+    --warn-soft:#fef6e7;
+    --danger:#c2410c;
+    --danger-soft:#fdeee7;
+    --ok:#0f7b5f;
+    --ok-soft:#e9f6f1;
+    --code-bg:#14161b;
+    --code-ink:#d7dbe4;
+    --mono:"JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    --sans:"MiSans","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased;
+    letter-spacing:.01em;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  .shell{display:grid;grid-template-columns:264px minmax(0,1fr);max-width:1400px;margin:0 auto}
+
+  /* ---------- 侧栏 ---------- */
+  aside{
+    position:sticky;top:0;height:100vh;padding:34px 22px 24px 30px;
+    border-right:1px solid var(--line);overflow-y:auto;
+  }
+  .brand{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  .brand-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
+  .brand-name{font-weight:700;font-size:14px;letter-spacing:.06em}
+  .brand-sub{font-size:11.5px;color:var(--ink-3);margin:0 0 22px;padding-left:18px;letter-spacing:.04em}
+
+  nav{display:flex;flex-direction:column;gap:1px;font-size:13px}
+  nav a{
+    color:var(--ink-2);padding:5px 10px;border-radius:7px;border-left:2px solid transparent;
+    transition:.14s;display:flex;gap:9px;align-items:baseline;
+  }
+  nav a:hover{background:#f0eee9;text-decoration:none;color:var(--ink)}
+  nav a.on{background:var(--accent-soft);border-left-color:var(--accent);color:var(--accent);font-weight:600}
+  nav a i{font-style:normal;color:var(--ink-3);font-size:11px;font-family:var(--mono);min-width:14px}
+  nav a.on i{color:var(--accent)}
+  .nav-sep{margin:14px 10px 8px;font-size:10.5px;letter-spacing:.14em;color:var(--ink-3);text-transform:uppercase}
+
+  /* ---------- 主区 ---------- */
+  main{padding:0 56px 120px;min-width:0}
+
+  header.hero{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+  .tagline{
+    display:inline-flex;align-items:center;gap:7px;font-size:11.5px;letter-spacing:.1em;
+    color:var(--accent);background:var(--accent-soft);padding:4px 11px;border-radius:100px;
+    font-weight:600;margin-bottom:20px;
+  }
+  h1{font-size:38px;line-height:1.24;margin:0 0 14px;letter-spacing:-.02em;font-weight:750}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lede{font-size:16.5px;color:var(--ink-2);max-width:62ch;margin:0 0 22px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    font-size:11.5px;font-family:var(--mono);color:var(--ink-2);background:var(--card);
+    border:1px solid var(--line-2);padding:3px 9px;border-radius:6px;
+  }
+
+  section{padding-top:52px}
+  h2{
+    font-size:23px;margin:0 0 6px;letter-spacing:-.01em;font-weight:700;
+    display:flex;align-items:baseline;gap:12px;scroll-margin-top:24px;
+  }
+  h2 .num{font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:600;
+    background:var(--accent-soft);padding:2px 7px;border-radius:5px;transform:translateY(-3px)}
+  h2 + .h2sub{color:var(--ink-3);font-size:13.5px;margin:0 0 22px}
+  h3{font-size:15.5px;margin:32px 0 10px;font-weight:680;letter-spacing:.01em}
+  h3 .h3mark{color:var(--accent);font-family:var(--mono);font-size:12px;margin-right:7px}
+  p{margin:0 0 14px;color:var(--ink-2);max-width:74ch}
+  strong{color:var(--ink);font-weight:680}
+
+  /* ---------- 架构分层图 ---------- */
+  .stack{display:flex;flex-direction:column;gap:7px;margin:24px 0 8px;max-width:760px}
+  .layer{
+    display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px;
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:13px 18px;position:relative;
+  }
+  .layer::before{
+    content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:3px;background:var(--line-2);
+  }
+  .layer.acc::before{background:var(--accent)}
+  .layer.dim::before{background:#b9bec9}
+  .layer-name{font-weight:700;font-size:14px}
+  .layer-name small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);font-weight:400;letter-spacing:.02em}
+  .layer-desc{font-size:13px;color:var(--ink-2)}
+  .layer-desc b{color:var(--ink);font-weight:650}
+  .flow-note{
+    font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin:2px 0 0 168px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .flow-note::before{content:"↕";color:var(--accent);font-size:13px}
+
+  /* ---------- 卡片 / 提示 ---------- */
+  .callout{
+    border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--card);
+    border-radius:0 10px 10px 0;padding:15px 20px;margin:20px 0;font-size:13.8px;
+  }
+  .callout p:last-child{margin-bottom:0}
+  .callout.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+  .callout.danger{border-left-color:var(--danger);background:var(--danger-soft)}
+  .callout.ok{border-left-color:var(--ok);background:var(--ok-soft)}
+  .callout .label{
+    font-size:11px;letter-spacing:.1em;font-weight:700;color:var(--accent);
+    display:block;margin-bottom:5px;text-transform:uppercase;
+  }
+  .callout.warn .label{color:var(--warn)}
+  .callout.danger .label{color:var(--danger)}
+  .callout.ok .label{color:var(--ok)}
+
+  /* ---------- 表格 ---------- */
+  .tbl-wrap{overflow-x:auto;margin:18px 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  table{border-collapse:collapse;width:100%;font-size:13.4px;min-width:520px}
+  th{
+    text-align:left;padding:10px 15px;font-weight:650;font-size:12px;letter-spacing:.05em;
+    color:var(--ink-3);background:#fbfaf7;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  td{padding:10px 15px;border-bottom:1px solid #f0eee9;color:var(--ink-2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td code,th code{font-size:12.2px}
+  code{
+    font-family:var(--mono);font-size:12.6px;background:#f1efea;color:#32353c;
+    padding:1.5px 5px;border-radius:4px;border:1px solid #e8e5de;
+  }
+  .nowrap{white-space:nowrap}
+
+  .pill{
+    display:inline-block;font-size:11px;font-weight:650;padding:1px 8px;border-radius:100px;
+    font-family:var(--mono);letter-spacing:.02em;
+  }
+  .pill.ok{background:var(--ok-soft);color:var(--ok)}
+  .pill.warn{background:var(--warn-soft);color:var(--warn)}
+  .pill.danger{background:var(--danger-soft);color:var(--danger)}
+  .pill.info{background:var(--accent-soft);color:var(--accent)}
+  .pill.mute{background:#f0eee9;color:var(--ink-3)}
+
+  /* ---------- 代码块 ---------- */
+  pre{
+    background:var(--code-bg);color:var(--code-ink);border-radius:11px;padding:18px 20px;
+    overflow-x:auto;font-family:var(--mono);font-size:12.3px;line-height:1.72;margin:16px 0;
+    border:1px solid #23262e;
+  }
+  pre .k{color:#a7b6ff}      /* key */
+  pre .s{color:#8fd6a8}      /* string */
+  pre .n{color:#f3b168}      /* number */
+  pre .c{color:#6b7280}      /* comment */
+  pre .t{color:#e6c07b}      /* type/keyword */
+  pre .f{color:#79c0ff}      /* fn */
+  .lang{
+    display:flex;justify-content:space-between;align-items:center;margin:16px 0 -16px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink-3);
+    padding:0 4px 10px;
+  }
+
+  /* ---------- 状态机 ---------- */
+  .fsm{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;
+    margin:18px 0;font-family:var(--mono);font-size:12.2px;line-height:2;overflow-x:auto;
+  }
+  .fsm .st{color:var(--accent);font-weight:600}
+  .fsm .bad{color:var(--danger);font-weight:600}
+  .fsm .gd{color:var(--ok);font-weight:600}
+  .fsm .ar{color:var(--ink-3)}
+  .fsm .cm{color:var(--ink-3);font-family:var(--sans);font-size:11.5px}
+
+  /* ---------- 进化层 ---------- */
+  .levels{display:grid;gap:10px;margin:18px 0}
+  .level{
+    display:grid;grid-template-columns:56px 1fr auto;gap:16px;align-items:center;
+    background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px 18px;
+  }
+  .level .lv{
+    font-family:var(--mono);font-weight:700;font-size:15px;text-align:center;
+    border-radius:8px;padding:7px 0;
+  }
+  .level:nth-child(1) .lv{background:var(--ok-soft);color:var(--ok)}
+  .level:nth-child(2) .lv{background:var(--accent-soft);color:var(--accent)}
+  .level:nth-child(3) .lv{background:var(--warn-soft);color:var(--warn)}
+  .level:nth-child(4) .lv{background:var(--danger-soft);color:var(--danger)}
+  .level h4{margin:0 0 3px;font-size:14px;font-weight:680}
+  .level p{margin:0;font-size:13px;color:var(--ink-3);max-width:none}
+
+  /* ---------- 起步路径 ---------- */
+  .steps{display:grid;gap:0;margin:20px 0;border-left:2px solid var(--line);padding-left:24px;max-width:780px}
+  .step{position:relative;padding:0 0 26px}
+  .step::before{
+    content:"";position:absolute;left:-32px;top:7px;width:11px;height:11px;border-radius:50%;
+    background:var(--paper);border:2.5px solid var(--accent);
+  }
+  .step:last-child{padding-bottom:0}
+  .step h4{margin:0 0 4px;font-size:14.5px;font-weight:680}
+  .step .why{font-size:12.5px;color:var(--ink-3);font-family:var(--mono)}
+  .step p{font-size:13.6px;margin:5px 0 0}
+
+  /* ---------- 文件清单 ---------- */
+  .files{display:grid;gap:8px;margin:18px 0}
+  .file{
+    display:grid;grid-template-columns:minmax(0,270px) 1fr;gap:14px;align-items:baseline;
+    background:var(--card);border:1px solid var(--line);border-radius:9px;padding:11px 16px;font-size:13.3px;
+  }
+  .file code{background:none;border:none;padding:0;color:var(--accent);font-size:12.4px}
+  .file span{color:var(--ink-2)}
+
+  footer{
+    margin-top:70px;padding-top:26px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr}
+    aside{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);padding:24px}
+    nav{flex-flow:row wrap}
+    nav a{border-left:none;padding:4px 10px}
+    nav a.on{border-left:none}
+    .nav-sep{display:none}
+    main{padding:0 24px 80px}
+    h1{font-size:29px}
+    .layer{grid-template-columns:1fr;gap:5px}
+    .flow-note{margin-left:0}
+    .level{grid-template-columns:44px 1fr;gap:12px}
+    .level .risk{grid-column:2}
+    .file{grid-template-columns:1fr}
+  }
+  @media print{
+    aside{display:none}
+    .shell{grid-template-columns:1fr;max-width:none}
+    main{padding:0}
+    section{page-break-inside:avoid}
+    body{font-size:11pt}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside>
+  <div class="brand"><span class="brand-dot"></span><span class="brand-name">AGENT HARNESS</span></div>
+  <p class="brand-sub">3D 办公室架构方案 · v1.2</p>
+  <nav id="toc">
+    <a href="#s0" class="on"><i>00</i>定调</a>
+    <a href="#s1"><i>01</i>总体架构</a>
+    <a href="#s2"><i>02</i>技术栈</a>
+    <a href="#s3"><i>03</i>3D 选型对比</a>
+    <a href="#s4"><i>04</i>事件流契约</a>
+    <a href="#s5"><i>05</i>派活流程</a>
+    <a href="#s6"><i>06</i>子 Agent 设计</a>
+    <a href="#s7"><i>07</i>自动进化</a>
+    <a href="#s8"><i>08</i>安全与沙箱</a>
+    <a href="#s9"><i>09</i>可观测性</a>
+    <a href="#s10"><i>10</i>起步路径</a>
+    <a href="#s11"><i>11</i>钉死三件事</a>
+    <a href="#s12"><i>12</i>风险与坑</a>
+    <div class="nav-sep">附录</div>
+    <a href="#a1"><i>A1</i>文件清单</a>
+    <a href="#a2"><i>A2</i>下一刀切口</a>
+  </nav>
+</aside>
+
+<main>
+
+<header class="hero">
+  <div class="tagline">ARCHITECTURE SPEC · 可开工</div>
+  <h1>把 AI 大脑和 3D 皮肤<em>彻底解耦</em></h1>
+  <p class="lede">
+    一个主助理对话，向子 Agent 派活、验收、汇报。3D 办公室只是可视化状态看板——
+    Agent 逻辑跑在后台，通过事件流把状态喂给画面。
+  </p>
+  <div class="meta">
+    <span class="chip">v1.2 · 已落地</span>
+    <span class="chip">2026-11-14</span>
+    <span class="chip">19 类事件</span>
+    <span class="chip">命令 / 事件分离</span>
+    <span class="chip">7 表 + 4 视图</span>
+  </div>
+  <div style="margin-top:22px;padding:12px 16px;border:1px solid #c9c4b4;border-radius:8px;font-size:14px;line-height:1.75">
+    <strong>实现状态</strong>：本文是方案，代码已按 <strong>Rust 内核 + React / React Three Fiber 前端</strong> 落地。
+    <code>src/</code> 是 Rust（<code>domain</code> / <code>bus</code> / <code>store</code> / <code>core</code> / <code>runtime</code>），
+    <code>web/</code> 是前端，<code>archive/ts-v1-src/</code> 是重写前的 TS 版本。
+    下方技术栈表已同步为 <strong>实际选型</strong>，不再是候选方案。
+    后续增量：写盘快照与回滚、<code>shell.exec</code> 作业对象隔离、结构化搜索、会话层、主助理追问，
+    以及第五批的<strong>协作式取消、交付文档落盘、L1 经验复用</strong>；事件契约随之从 13 类长到 19 类。
+  </div>
+</header>
+
+<!-- ============ 0 ============ -->
+<section id="s0">
+  <h2><span class="num">00</span>一句话定调</h2>
+  <p class="h2sub">整个方案只为一件事服务：别让皮肤吃掉大脑的时间。</p>
+
+  <p>
+    3D 办公室本质是一个<strong>可视化状态看板</strong>。它的价值在于「一眼看出谁在干什么、卡在哪」，
+    不在于「小人走路好看」。所以放弃所有与状态播报无关的 3D 投入。
+  </p>
+
+  <div class="callout">
+    <span class="label">验收这条定调的唯一标准</span>
+    <p><strong>删掉 3D 层，主助理功能应当一点都不受影响。</strong>如果删完发现某些逻辑写在场景组件里，说明边界破了。</p>
+  </div>
+</section>
+
+<!-- ============ 1 ============ -->
+<section id="s1">
+  <h2><span class="num">01</span>总体架构</h2>
+  <p class="h2sub">五层，自上而下单向依赖。上层可以换，下层不许反向调用。</p>
+
+  <div class="stack">
+    <div class="layer dim">
+      <div class="layer-name">3D 层<small>R3F + Three.js</small></div>
+      <div class="layer-desc">纯展示。只订阅事件，<b>不产生任何状态、不反向指挥</b>。可以整层删除。</div>
+    </div>
+    <div class="layer acc">
+      <div class="layer-name">状态总线<small>event log + store</small></div>
+      <div class="layer-desc">唯一真相源。真相是<b>append-only 的事件流</b>，store 只是它的投影缓存。</div>
+    </div>
+    <div class="layer">
+      <div class="layer-name">编排层<small>planner / dispatcher / reviewer</small></div>
+      <div class="layer-desc">干活的地方。主助理拆任务、派活、验收、汇报，<b>所有副作用都在这一层之下</b>。</div>
+    </div>
+    <div class="layer">
+      <div class="layer-name">能力层<small>tools / skills / memory</small></div>
+      <div class="layer-desc">Agent 的手和记性。工具分级、技能版本化、记忆分层召回。</div>
+    </div>
+    <div class="layer">
+      <div class="layer-name">底座<small>model · sandbox · log · db</small></div>
+      <div class="layer-desc">模型 API、沙箱、日志、存储。换模型不影响以上任何一层。</div>
+    </div>
+  </div>
+  <div class="flow-note">事件只向上流，命令只向下走</div>
+
+  <h3><span class="h3mark">1.1</span>核心铁律</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:44px">#</th><th style="width:40%">铁律</th><th>违反后的后果</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Agent 只发事件，不碰渲染</td><td>逻辑碎片化进场景组件，改个动画要动 Agent</td></tr>
+        <tr><td>2</td><td>命令与事件分离两个通道</td><td>UI 回写被当成事实，状态立刻失真</td></tr>
+        <tr><td>3</td><td>换 UI 不动 Agent 逻辑，换模型不动 UI 逻辑</td><td>两边互相绑架，谁都不敢改</td></tr>
+        <tr><td>4</td><td>事件 append-only，画面状态可由事件流重放</td><td>出问题只能猜，信任基础没了</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:13px;color:var(--ink-3)">
+    第 4 条是 v1.1 新增。原方案说「状态总线是唯一真相源」，但没说清真相源<em>是事件流而不是 store</em>——
+    store 可以随时丢掉重建，事件流不行。
+  </p>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="s2">
+  <h2><span class="num">02</span>技术栈</h2>
+  <p class="h2sub">全部选型围绕「先跑通、再跑稳、最后跑快」。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:130px">层</th><th style="width:38%">选型</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>编排核心</td><td><b>Rust 自研</b>：DAG 调度 + 两层验收 + 打回重试</td><td>任务图是<b>无环</b> DAG，LangGraph 的价值在<b>有环</b>控制流图；它的 checkpointer 还会和 <code>events</code> 表形成双真相源</td></tr>
+        <tr><td>语言 &amp; 运行时</td><td>Rust 2021 · tokio · axum</td><td>长驻进程内存平稳；单 exe 分发；子进程监督与权限闸门能拦在 spawn 之前</td></tr>
+        <tr><td>3D 渲染</td><td>React + Three.js + R3F</td><td>看板不是游戏；Web 侧资产管线与调试工具齐全</td></tr>
+        <tr><td>状态管理</td><td>Rust <code>EventBus</code>（真相源）+ Zustand（前端投影）</td><td>两边各自 reduce 同一份事件流，再比对快照——这是抓「看板与自述不一致」的唯一办法</td></tr>
+        <tr><td>实时传输</td><td>axum WebSocket（双向）</td><td>与内核同进程，不需要额外 Broker</td></tr>
+        <tr><td>存储</td><td>SQLite（<code>rusqlite</code> bundled）+ 内存实现</td><td>自带 SQLite 源码编译，不依赖机器上装了什么；<code>Store</code> trait 让换存储不动业务</td></tr>
+        <tr><td>子 Agent 执行器</td><td><code>AgentRuntime</code> trait（当前 <code>MockRuntime</code>）</td><td>换执行器（pi / 自研 / 远程）时编排层一行不动</td></tr>
+        <tr><td>语音 ／ 沙箱 ／ 队列</td><td><b>未实现</b></td><td>先跑通一主多从 + 单向汇报，再谈这些</td></tr>
+        <tr><td>记忆存储</td><td>SQLite（<code>memories</code> 表 + 新鲜度视图）</td><td>向量库未接：先用结构化 + 衰减排序，够用再上</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="s3">
+  <h2><span class="num">03</span>3D 技术选型对比</h2>
+  <p class="h2sub">结论先行：锁 Web，不用 Unity。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>方案</th><th>优点</th><th>缺点</th><th style="width:92px">结论</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="nowrap"><strong>Three.js + R3F</strong></td>
+          <td>与后端同栈(TS/Node)；免安装链接即用；声明式迭代快；资产现成</td>
+          <td>复杂物理/重后期/海量 Avatar 会卡；浏览器语音受限</td>
+          <td><span class="pill ok">首选</span></td>
+        </tr>
+        <tr>
+          <td class="nowrap">Godot</td>
+          <td>开源免费、轻、小包体；可导 Web 也可桌面端</td>
+          <td>3D 非顶级；跨语言搭桥；Web 导出有坑</td>
+          <td><span class="pill warn">折中</span></td>
+        </tr>
+        <tr>
+          <td class="nowrap">Unity</td>
+          <td>渲染上限高、资产多、Netcode/VR 现成</td>
+          <td>重、陡、慢；C# 割裂；WebGL 一般</td>
+          <td><span class="pill danger">不推荐</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="s4">
+  <h2><span class="num">04</span>事件流：唯一的契约</h2>
+  <p class="h2sub">编排层和 3D 层之间只认这 19 类事件。这是全篇最该先钉死的东西。</p>
+
+  <h3><span class="h3mark">4.1</span>事件类型总表</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:185px">事件</th><th style="width:110px">方向</th><th>含义</th><th>画面反应</th></tr></thead>
+      <tbody>
+        <tr><td><code>agent.status</code></td><td>Agent→UI</td><td>空闲/思考/干活/完工/报错</td><td>Avatar 换姿态、变色、头顶状态</td></tr>
+        <tr><td><code>plan.ready</code> <span class="pill info">新增</span></td><td>主助理→UI</td><td>任务图拆好了</td><td>整张 DAG 一次性摆位</td></tr>
+        <tr><td><code>task.created</code></td><td>主助理→UI</td><td>拆出任务</td><td>任务卡片出现</td></tr>
+        <tr><td><code>task.dispatched</code></td><td>主助理→UI</td><td>派活给子 Agent</td><td>卡片飘过去</td></tr>
+        <tr><td><code>task.updated</code></td><td>Agent→UI</td><td>进度变化</td><td>进度条更新</td></tr>
+        <tr><td><code>agent.message</code></td><td>Agent→UI</td><td>谁说了啥</td><td>气泡/字幕</td></tr>
+        <tr><td><code>task.completed</code></td><td>主助理→UI</td><td>验收通过</td><td>欢呼动画</td></tr>
+        <tr><td><code>task.rejected</code></td><td>主助理→UI</td><td>验收打回</td><td>重做动画</td></tr>
+        <tr><td><code>memory.saved</code></td><td>系统→UI</td><td>沉淀记忆/技能</td><td>脑部高亮</td></tr>
+        <tr><td><code>tool.call</code> <span class="pill info">新增</span></td><td>Agent→UI</td><td>工具调用开始/结束</td><td>头顶小图标闪动</td></tr>
+        <tr><td><code>approval.requested</code> <span class="pill info">新增</span></td><td>任意→UI</td><td>高风险动作等你点头</td><td>红色弹窗 + 阻塞</td></tr>
+        <tr><td><code>approval.resolved</code> <span class="pill info">新增</span></td><td>系统→UI</td><td>审批结果：同意 / 拒绝 / 超时</td><td>弹窗关闭 + 头顶标记</td></tr>
+        <tr><td><code>workspace.snapshot</code></td><td>系统→UI</td><td>写盘前存档（可撤销）</td><td>工作区卡片出现 + 计数</td></tr>
+        <tr><td><code>workspace.rollback</code></td><td>系统→UI</td><td>撤回某一轮写盘的结果</td><td>卡片飞回 + 还原/删除/撤不回三项</td></tr>
+        <tr><td><code>clarify.requested</code> <span class="pill info">新增</span></td><td>主助理→UI</td><td>信息不够，停下来问一句（含预置选项）</td><td>青紫色问答卡片 + 输入框聚焦</td></tr>
+        <tr><td><code>clarify.resolved</code> <span class="pill info">新增</span></td><td>系统→UI</td><td>答案 / 超时未答（<code>timedOut</code>）</td><td>卡片收起，显示答案或「按假设开工」</td></tr>
+        <tr><td><code>run.cancelled</code> <span class="pill info">新增</span></td><td>系统→UI</td><td>用户叫停这一轮（含已完成 / 未继续的统计）</td><td>状态板定格、未决审批与追问卡收起、顶栏停止态复位</td></tr>
+        <tr><td><code>deliverable.saved</code> <span class="pill info">新增</span></td><td>系统→UI</td><td>交付文档已真落盘（路径 / 字节 / 章节数，含被中止轮次）</td><td>淡蓝交付物卡片 + 查看 / 复制 / 下载</td></tr>
+        <tr><td><code>error</code></td><td>任意→UI</td><td>异常</td><td>红色告警</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <span class="label">为什么补了这几类事件</span>
+    <p><strong><code>clarify.requested</code> / <code>clarify.resolved</code></strong>：多轮对话原来只支持「人接着说」，主助理不会因信息不足而停下来问。追问必须成对——只有 request 的话，回放里那张问号卡会永远挂着，也看不出用户到底答没答。<code>answer: null + timedOut: true</code> 单独表达「没人回答，按最合理假设继续了」：这与「答了个空」是两回事，混在一起会让用户以为那份交付是按自己的意思做的。</p>
+    <p><strong><code>plan.ready</code></strong>：让「先出任务图再干活」在画面上可见。这是主助理最重要的能力，不给它一个事件就没人看得见。</p>
+    <p><strong><code>tool.call</code></strong>：审计的最小单位。缺了它，「它到底动了什么手脚」就答不上来。</p>
+    <p><strong><code>approval.requested</code></strong>：让「高风险必须人工确认」有地方落脚，否则审批逻辑只能藏在代码里，没人知道它在等什么。</p>
+    <p><strong><code>approval.resolved</code></strong>：写实现时才发现必须有。只有 request 没有 resolve，弹窗永远不知道该什么时候关，回放也看不出当时到底批没批。<strong>这就是「事件 schema 要一次写死」的真实反例——契约只有落地跑一遍才知道漏了什么。</strong></p>
+    <p><strong><code>workspace.snapshot</code> / <code>workspace.rollback</code></strong>：补这两条的理由是同一个问题——审批弹窗说了「将写入」，但用户没有「改坏了怎么办」的出口。快照事件让「这一轮能不能撤」在画面上可回答（含 <code>bytes: 0</code> 表示目标原本不存在、回滚就是删除），回滚事件把结果拆成还原/删除/撤不回三项分开列，实现期又补了一层：<code>shell.exec</code> 现在会在<b>执行前</b>把工作区整盘拍成底片、执行后逐字节 diff，因此命令改动同样可撤销；只有超出限额（200 文件 / 8 MiB）、工作区之外的改动、空目录与权限变更才会如实报「撤不回」。</p>
+    <p><strong><code>run.cancelled</code></strong>：取消是<strong>协作式</strong>的，不是把整轮 future 丢掉。抢占式取消会让事件流缺一条终态——回放里那一轮既没有交付也没有失败，会话表还会留一行没有结论的轮次。现在由编排器在四个检查点收尾，发出终态、写 summary、释放串行锁；代价是正在进行的单次模型 / 工具调用会先跑完，已写下的文件也不会自动撤销（要走回滚）。等待中的审批与追问单会被主动作废，避免「叫停了却还在弹窗」。</p>
+    <p><strong><code>deliverable.saved</code></strong>：结论原来只活在事件流和内存里，关掉页面拿不到任何能交出去的东西。现在每轮（含被中止轮次）落一份 <code>.harness/deliverables/&lt;runId&gt;.md</code>。core 只描述内容、落盘靠注入的 <code>DeliverableSink</code>；<b>写盘成功才发这条事件</b>，因为「事件说存了、文件其实没落地」是最难发现的假成功。只读接口按 ID 取文件，不接任意路径。</p>
+    <p><strong><code>memory.saved</code>（内容变了，类型没变）</strong>：以前只发一条统计字符串，没人读。<code>memories</code> 表现在被真正写入，内容是从打回原因与被采纳交付要点里提炼的一句话经验；下一轮拆解从最近 16 条的池子里按与本轮输入的 bigram 重合度取相关的（不足额不拿不相关的凑数），作为「以前踩过的坑」拼进<b>用户消息</b>并排在会话历史之前，跨会话复用。同一句话在<b>写入口判重</b>（LCP ≥ 0.4 <b>且</b> Dice ≥ 0.8 的双重特征，单特征都被固定句式骗过，见 README 坑 42）：命中不写新行、只刷新旧条鲜度，<b>也不再发这条事件</b>——回放里"脑子亮了几次"必须等于真正新增的经验数。active 经验封顶 32 条，满了归档最旧的（不删除，回放可追溯）。注入前会清洗历史文本里的控制标记，否则旧数据会被当成本轮指令。</p>
+  </div>
+
+  <h3><span class="h3mark">4.2</span>事件 JSON 统一结构</h3>
+  <div class="lang"><span>event.json</span><span>discriminated union</span></div>
+<pre>{
+  <span class="k">"id"</span>: <span class="s">"evt_01j8xq2m9k3f"</span>,
+  <span class="k">"type"</span>: <span class="s">"task.dispatched"</span>,
+  <span class="k">"ts"</span>: <span class="n">1763099633128</span>,
+  <span class="k">"origin"</span>: <span class="s">"agent:planner"</span>,
+  <span class="k">"target"</span>: <span class="s">"agent:researcher"</span>,
+  <span class="k">"payload"</span>: {
+    <span class="k">"taskId"</span>: <span class="s">"t_123"</span>,
+    <span class="k">"to"</span>: <span class="s">"researcher"</span>,
+    <span class="k">"summary"</span>: <span class="s">"查 2026 年 AI 融资数据"</span>,
+    <span class="k">"acceptance"</span>: [
+      { <span class="k">"id"</span>: <span class="s">"c1"</span>, <span class="k">"kind"</span>: <span class="s">"hard"</span>, <span class="k">"check"</span>: <span class="s">"输出含 ≥5 个数据源链接"</span>, <span class="k">"required"</span>: <span class="t">true</span> },
+      { <span class="k">"id"</span>: <span class="s">"c2"</span>, <span class="k">"kind"</span>: <span class="s">"soft"</span>, <span class="k">"check"</span>: <span class="s">"区分一级/二级市场，口径说明清楚"</span>, <span class="k">"weight"</span>: <span class="n">2</span> }
+    ]
+  },
+  <span class="k">"correlation"</span>: <span class="s">"run_abc"</span>,
+  <span class="k">"causation"</span>: <span class="s">"evt_01j8xq1p"</span>,
+  <span class="k">"seq"</span>: <span class="n">17</span>,
+  <span class="k">"v"</span>: <span class="n">1</span>
+}</pre>
+
+  <h3><span class="h3mark">4.3</span>三个 id 的分工</h3>
+  <p>原方案只讲了 <code>correlation</code>。另外两个字段决定了排障时你是「能查」还是「只能猜」。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:130px">字段</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td><code>id</code></td><td>这条事件本身。用于被 <code>causation</code> 引用，以及幂等去重</td></tr>
+        <tr><td><code>correlation</code></td><td>一次「帮我做 X」全程共用。<strong>事后回放整条链路的唯一切入点</strong></td></tr>
+        <tr><td><code>causation</code></td><td>谁导致的它。有了它才能画出因果树，否则永远只是一条平铺日志</td></tr>
+        <tr><td><code>seq</code></td><td>run 内单调递增。<strong>排序永远按 <code>(correlation, seq)</code>，不按 <code>ts</code></strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout warn">
+    <span class="label">时间戳改毫秒</span>
+    <p>原方案写的是秒（<code>1763099633</code>）。一个 run 内同一秒可能产生几十条事件，秒级精度无法定序，回放会乱。统一改 <strong>epoch 毫秒</strong>。</p>
+  </div>
+
+  <h3><span class="h3mark">4.4</span>状态管理</h3>
+<pre><span class="c">// 单向数据流，只有这一条路</span>
+事件 → <span class="f">reduceBoard</span>() → Zustand store → R3F 按需重渲染</pre>
+  <p>
+    store 三大核心实体：<strong>Agent 列表</strong>、<strong>每个 Agent 的状态机</strong>、<strong>任务队列</strong>。
+    实现上 <code>reduceBoard</code> 是纯函数、就地改对象再由 Zustand 通知，避免每帧深拷贝拖垮 R3F。
+  </p>
+  <div class="callout">
+    <span class="label">回放 ≠ 重播动画</span>
+    <p>
+      断线重连或刷新页面时，只 <code>replay(events)</code> 重建快照，<strong>不重演历史动画</strong>。
+      两者混在一起，你会看到小人把十分钟前的活再干一遍。
+    </p>
+  </div>
+
+  <h3><span class="h3mark">4.5</span>传输层</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:110px">场景</th><th>做法</th></tr></thead>
+      <tbody>
+        <tr><td>本地</td><td>进程内事件（最快，零序列化）</td></tr>
+        <tr><td>远程</td><td>WebSocket 为主做双向，SSE 做轻量单向播报</td></tr>
+        <tr><td>契约</td><td>事件抽象成可序列化 JSON，本地/远程<strong>共用同一套结构</strong></td></tr>
+        <tr><td>断线</td><td>客户端发现 <code>seq</code> 跳号 → 补拉 <code>events?afterSeq=</code></td></tr>
+        <tr><td>降采样</td><td><code>VISUAL_EFFECTS[type].coalescable</code> 为 true 的高频事件按帧合并</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3><span class="h3mark">4.6</span>语音</h3>
+<pre>你说 → Whisper → command 通道 → 主助理
+汇报 → 文字 → edge-tts / ElevenLabs → 播放</pre>
+  <p>
+    语音只是输入/输出适配器，不侵入 Agent 核心。<code>agent.message</code> 的 <code>speakable</code>
+    字段控制哪条要念——别把 UI 日志和旁白混在一起念。
+  </p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="s5">
+  <h2><span class="num">05</span>主助理派活流程</h2>
+  <p class="h2sub">主助理 = planner + dispatcher + reviewer，维护任务队列。</p>
+
+  <div class="fsm">
+    <span class="st">created</span> <span class="ar">→</span> <span class="st">planning</span> <span class="ar">→</span> <span class="st">dispatched</span> <span class="ar">→</span> <span class="st">running</span> <span class="ar">→</span> <span class="st">review</span> <span class="ar">→</span> <span class="gd">done</span><br>
+    <span style="visibility:hidden">created → planning → dispatched → running → review → </span><span class="ar">└→</span> <span class="bad">rejected</span> <span class="ar">→</span> <span class="st">redo</span> <span class="ar">↺</span> <span class="st">running</span><br>
+    <span style="visibility:hidden">created → planning → dispatched → running → review → </span><span class="cm">// attempts ≥ 3 升级人工，不再自动重试</span>
+  </div>
+  <p style="font-size:13px;color:var(--ink-3)">
+    转换表写死在 <code>TASK_TRANSITIONS</code>，非法跳转直接抛错。<strong>状态机必须由代码守，不能靠自觉。</strong>
+  </p>
+
+  <h3><span class="h3mark">5.1</span>拆任务（planning）</h3>
+  <p>先输出任务图（task DAG），不急着干活。每个子任务写清：<strong>目标、验收标准、依赖、派给谁</strong>。</p>
+  <div class="callout danger">
+    <span class="label">全篇最重要的约束</span>
+    <p><strong>验收标准必须和任务一起派出去。</strong>事后补标准的评审等于没有评审——你会不自觉地按着结果写标准。</p>
+  </div>
+
+  <h3><span class="h3mark">5.2</span>派活（dispatch）</h3>
+<pre><span class="k">interface</span> <span class="t">Dispatch</span> {
+  input: <span class="t">string</span>;
+  context: <span class="t">Context</span>;              <span class="c">// 只带自己的，别塞全局记忆</span>
+  acceptance_criteria: <span class="t">AcceptanceCriteria</span>;
+  deadline: <span class="t">number</span>;
+  tools: <span class="t">ToolRef</span>[];
+}</pre>
+  <p>按依赖顺序派，能并行的并行。每个子 Agent 只带自己的上下文。</p>
+  <p>
+    <code>contextDigest</code> 记录本次注入内容的摘要——串台（A 任务的背景污染 B 任务）时，这是唯一能查的证据。
+  </p>
+
+  <h3><span class="h3mark">5.3</span>验收（review）分两层</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:100px">层</th><th style="width:110px">谁来判</th><th>判什么</th><th>失败动作</th></tr></thead>
+      <tbody>
+        <tr><td><strong>硬校验</strong></td><td>代码</td><td>schema 是否合规、工具是否真成功、有无空输出</td><td><code>required</code> 项失败 → 直接 rejected</td></tr>
+        <tr><td><strong>软校验</strong></td><td>LLM</td><td>对照 <code>acceptance_criteria</code> 逐条打分</td><td>总分 &lt; 阈值（建议 75）→ rejected</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    打回时把<strong>修改意见一起回传</strong>（<code>ReviewIssue.suggestion</code>），让它改，不重头来。
+  </p>
+  <div class="callout warn">
+    <span class="label">必须加的刹车</span>
+    <p><code>attempts ≥ 3</code> 升级人工介入。这条不加，一个打不死的小强任务能烧掉你一天额度。</p>
+  </div>
+
+  <h3><span class="h3mark">5.4</span>汇报（report）</h3>
+  <p>主助理聚合人话汇报；这段汇报同时喂给进化系统。</p>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="s6">
+  <h2><span class="num">06</span>子 Agent 设计</h2>
+  <p class="h2sub">统一契约，各自隔离。</p>
+<pre><span class="k">interface</span> <span class="t">SubAgent</span> {
+  id: <span class="t">string</span>;
+  name: <span class="t">string</span>;          <span class="c">// "研究员" / "写手" / "审校"</span>
+  role: <span class="t">string</span>;          <span class="c">// 职责描述，给主助理做路由</span>
+  tools: <span class="t">Tool</span>[];
+  skills: <span class="t">Skill</span>[];
+  state: <span class="s">'idle'</span> | <span class="s">'thinking'</span> | <span class="s">'working'</span> | <span class="s">'done'</span> | <span class="s">'error'</span>;
+  context: <span class="t">Context</span>;      <span class="c">// 只带自己的上下文</span>
+}</pre>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:130px">约束</th><th>做法</th><th>为什么</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>上下文隔离</strong></td>
+          <td>每个子 Agent 独立上下文，主助理只摘最小相关部分喂进去</td>
+          <td>省 token，且防止 A 任务的背景污染 B 任务</td>
+        </tr>
+        <tr>
+          <td><strong>工具分级</strong></td>
+          <td>只读（自动）/ 本地写（审批）/ 外部副作用（必须人工确认）</td>
+          <td>副作用不可逆，把人留在环里</td>
+        </tr>
+        <tr>
+          <td><strong>不互相通信</strong></td>
+          <td>子 Agent 之间不直接说话，要协作就回主助理转一手</td>
+          <td>直连会让 correlation 链路断掉，出问题全是黑箱</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:13px;color:var(--ink-3)">
+    第三条不是洁癖。所有「多 Agent 互相开会」翻车，根因都是链路断裂后无法回答「这句话是谁让它说的」。
+  </p>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="s7">
+  <h2><span class="num">07</span>自动进化能力</h2>
+  <p class="h2sub">最大的坑不是做不出来，是做出来后越进化越不可控、越难 debug。</p>
+
+  <p>进化必须满足四个前提：<strong>可观测、可版本化、可回滚、每次改动留痕</strong>。缺一个就别开这一层。</p>
+
+  <div class="levels">
+    <div class="level">
+      <div class="lv">L1</div>
+      <div><h4>记忆层</h4><p>记住偏好、任务成败、Agent 擅长。向量库 + 摘要，派活前查。</p></div>
+      <div class="risk"><span class="pill ok">最安全 · 先做</span></div>
+    </div>
+    <div class="level">
+      <div class="lv">L2</div>
+      <div><h4>技能层</h4><p>从成功任务沉淀技能包。先放草稿区，跑成功再转正。</p></div>
+      <div class="risk"><span class="pill info">较安全</span></div>
+    </div>
+    <div class="level">
+      <div class="lv">L3</div>
+      <div><h4>反思层</h4><p>从失败/打回总结教训。复盘 Agent 写结构化教训进策略库。</p></div>
+      <div class="risk"><span class="pill warn">需约束</span></div>
+    </div>
+    <div class="level">
+      <div class="lv">L4</div>
+      <div><h4>编排自改</h4><p>改提示词、改派活逻辑。版本化 + 沙箱回放 + 人工点头。</p></div>
+      <div class="risk"><span class="pill danger">最激进</span></div>
+    </div>
+  </div>
+
+  <h3><span class="h3mark">7.1</span>L1 记忆层详细设计</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:130px">类型</th><th>内容</th><th>例子</th><th style="width:152px">召回时机</th></tr></thead>
+      <tbody>
+        <tr><td><code>preference</code></td><td>用户偏好、风格、禁忌</td><td>「汇报要简短」</td><td>每次派活前注入</td></tr>
+        <tr><td><code>experience</code></td><td>某类任务怎么做、上次结果</td><td>「融资报告套路上次成功」</td><td>拆任务时查</td></tr>
+        <tr><td><code>agent_profile</code></td><td>谁擅长什么、谁翻过车</td><td>「研究员B数据汇总老出错」</td><td>选 Agent 时查</td></tr>
+        <tr><td><code>lesson</code></td><td>反思层沉淀的教训</td><td>「别用 X 源，数据滞后两年」</td><td>拆任务时查（负面约束）</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>存储：向量库存语义 + SQLite 存结构化事实 + 摘要层存长期压缩（控 token）。</p>
+
+  <h3><span class="h3mark">7.2</span>召回打分（起始权重）</h3>
+<pre>score = <span class="n">0.5</span>·cosine(q, embedding)
+      + <span class="n">0.2</span>·fts_bm25(q, m)
+      + <span class="n">0.1</span>·salience
+      + <span class="n">0.1</span>·recency_decay
+      + <span class="n">0.1</span>·confidence
+
+top-k = <span class="n">8</span>，按 token 预算裁剪后再注入</pre>
+  <div class="callout">
+    <span class="label">两个必须有的东西</span>
+    <p><strong>1. <code>summary</code> 与 <code>body</code> 分开存。 </strong>前者用于 prompt 注入（控 token），后者用于回放审阅。只存一个，要么烧 token，要么查不清。</p>
+    <p><strong>2. 召回日志 <code>memory_recalls</code>。</strong>要记 score 和「是否真被采用」。没有这个日志，你永远在盲调权重。</p>
+  </div>
+
+  <h3><span class="h3mark">7.3</span>L4 三道护栏</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:44px">#</th><th style="width:40%">护栏</th><th>落地方式</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>改动先存版本，可一键回滚</td><td><code>policy_versions</code> 表 + <code>rollback_to</code> 指针</td></tr>
+        <tr><td>2</td><td>改动先在沙箱/回放环境验证</td><td><code>status='sandbox_verified'</code> 才允许进 canary</td></tr>
+        <tr><td>3</td><td>超阈值改动需你点头才生效</td><td><code>approved_by</code> 必须是人，不能是 <code>agent:evolver</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3><span class="h3mark">7.4</span>进化闭环</h3>
+<pre>任务执行 → 结果 + 复盘 → 沉淀(记忆 / 技能 / 教训)
+                              ↓
+                   下次派活前先查策略库
+                              ↓
+              更好地拆任务 / 选 Agent / 定标准</pre>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="s8">
+  <h2><span class="num">08</span>安全与沙箱</h2>
+  <p class="h2sub">副作用只发生在看得见的地方。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:200px">措施</th><th>具体做法</th></tr></thead>
+      <tbody>
+        <tr><td>副作用隔离</td><td>子 Agent 的写文件 / 执行命令 / 发消息全部跑在沙箱内</td></tr>
+        <tr><td>工具分级审批</td><td><code>read</code> 自动；<code>local_write</code> 审批；<code>external_side_effect</code> 必须人工确认，<strong>超时自动拒绝</strong></td></tr>
+        <tr><td>输出硬校验</td><td>主助理对子 Agent 输出做 schema + 越界内容过滤</td></tr>
+        <tr><td>数据边界</td><td>隐私数据不跨沙箱外传</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="s9">
+  <h2><span class="num">09</span>可观测性</h2>
+  <p class="h2sub">你能随时回答「它为什么这么干」——这是信任的基础。</p>
+  <ul style="color:var(--ink-2);font-size:14px;padding-left:22px">
+    <li>每次任务链路一个 correlation ID，全链路可回放。</li>
+    <li>每个子 Agent 的输入 / 输出 / 工具调用全落日志。</li>
+    <li>进化层每次改动记录：改了什么、为什么、谁触发、如何回滚。</li>
+    <li>每轮有可交出去的 Markdown 文档、被叫停时有终态事件；L1 经验写进 <code>memories</code>（同话判重、按相关性召回），并能在下一轮模型收到的 prompt 原文里查到，<code>GET /api/lessons</code> 可直接核对。</li>
+  </ul>
+  <div class="callout ok">
+    <span class="label">具体到一条查询</span>
+    <p>打开 <code>v_run_timeline</code>，贴一个 <code>run_id</code>，从「你说了一句话」到「它写了哪个文件」，一条 SQL 全出来。</p>
+    <p><strong>做不到这一点，这套东西最终会被你弃用</strong>——不是因为不好用，是因为你不敢用。</p>
+  </div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="s10">
+  <h2><span class="num">10</span>推荐起步路径</h2>
+  <p class="h2sub">三步走。每步都有明确的完成标志，别跳步。</p>
+
+  <div class="steps">
+    <div class="step">
+      <h4>第一步 · 派活状态机 + L1 记忆</h4>
+      <div class="why">跑通「一主多从 + 单向汇报」</div>
+      <p>完成标志：3 个真实任务全程无人干预跑完，且<strong>画面状态与实际一致</strong>。不一致说明事件漏发。</p>
+      <p>实现状态：<strong>L1 已落地</strong>——同话判重 + bigram 相关性召回，跨会话注入下一轮拆解；尚无向量检索 / 衰减 / 置信度更新，L2 以下仍是空位。</p>
+    </div>
+    <div class="step">
+      <h4>第二步 · L2 技能 + L3 反思</h4>
+      <div class="why">攒出「越用越懂你」</div>
+      <p>完成标志：同类任务第二次明显更快 / 更准。如果没变化，说明记忆压根没被召回。</p>
+    </div>
+    <div class="step">
+      <h4>第三步 · L4 编排自改</h4>
+      <div class="why">等跑顺了、信任了再开</div>
+      <p>完成标志：至少<strong>回滚过一次</strong>且过程无痛。没回滚过就说明护栏没被验证。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section id="s11">
+  <h2><span class="num">11</span>现在该先钉死的三件事</h2>
+  <p class="h2sub">这三件事不定，后面全是返工。</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:150px">要钉的东西</th><th>落到哪个文件</th><th>锁住了什么</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>事件 schema</strong></td>
+          <td><code>src/shared/events.ts</code></td>
+          <td>判别联合 + payload + 状态机转换表，写死第一版（实现期逐批补到 <b>19 类</b>：快照 / 回滚、追问、取消、交付物）</td>
+        </tr>
+        <tr>
+          <td><strong>store 结构</strong></td>
+          <td><code>src/shared/reducer.ts</code></td>
+          <td><code>BoardState</code>：Agent 列表 + 状态机 + 任务队列 + 审批 + 错误</td>
+        </tr>
+        <tr>
+          <td><strong>Agent 与 3D 的边界</strong></td>
+          <td><code>VISUAL_EFFECTS</code></td>
+          <td>唯一的「事件→画面」映射表，UI 不许另写一份</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout ok">
+    <span class="label">这套结构的最大价值：编译器帮你守边界</span>
+    <p>
+      新增一个事件类型时，TypeScript 会同时要求你补 <code>EventPayloadMap</code>、<code>VISUAL_EFFECTS</code>、
+      <code>reduceBoard</code> 的分支。<strong>漏一个就编译不过。</strong>
+      边界不再靠人记，靠类型系统守。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section id="s12">
+  <h2><span class="num">12</span>风险与坑</h2>
+  <p class="h2sub">这些坑我踩过一遍了，你照着绕。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:44px">#</th><th style="width:46%">坑</th><th>为什么</th></tr></thead>
+      <tbody>
+        <tr><td>❌</td><td>一上来做「多 Agent 互相开会」</td><td>链路一断就全是黑箱，先从「一主多从 + 单向汇报」起步</td></tr>
+        <tr><td>❌</td><td>把全局记忆塞给子 Agent</td><td>烧 token，还串台</td></tr>
+        <tr><td>❌</td><td>让 L4 全自动</td><td>失控后你不知道它为什么做某个决定，且无法复现</td></tr>
+        <tr><td>❌</td><td>在 3D 层做重物理 / 重后期</td><td>它是看板不是游戏，一上物理帧率就崩</td></tr>
+        <tr><td>⚠️</td><td>浏览器语音有权限限制</td><td>后期用 Electron / Tauri 补原生壳</td></tr>
+        <tr><td>⚠️</td><td>WebSocket 断线不补拉</td><td>必须支持 <code>afterSeq</code>，否则一断线画面永久错乱</td></tr>
+        <tr><td>⚠️</td><td>打回动画不做冷却</td><td>连续打回时每次都全屏欢呼级动效，会很吵</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 附录 ============ -->
+<section id="a1">
+  <h2><span class="num">A1</span>文件清单</h2>
+  <p class="h2sub">方案已落成可运行的实现（Rust 内核 + React 前端）。</p>
+  <div class="files">
+    <div class="file"><code>src/domain/entity.rs</code><span>领域实体、品牌 ID（<code>RunId</code>/<code>TaskId</code>/<code>AgentId</code>…）、状态机与转移表</span></div>
+    <div class="file"><code>src/domain/event.rs</code><span>事件信封、19 类 payload、判别联合、<code>visual_effect()</code>——<b>契约的唯一定义处</b></span></div>
+    <div class="file"><code>src/domain/reducer.rs</code><span><code>BoardState</code> + <code>reduce()</code> + <code>replay()</code>，幂等（seq 水位线）</span></div>
+    <div class="file"><code>src/bus.rs</code><span>事件总线：分配 seq、先落库再广播、订阅者 panic 隔离</span></div>
+    <div class="file"><code>src/core/orchestrator.rs</code><span>主助理：拆图（含追问）→ 波次派活（<code>max_per_agent</code>）→ 两层验收 → 带意见打回 → 汇报；协作式取消检查点、交付文档、经验沉淀都收在这里</span></div>
+    <div class="file"><code>src/core/cancel.rs</code><span>协作式取消信号：<code>watch</code> 一对句柄，让等待中的审批 / 追问分支立刻被唤醒</span></div>
+    <div class="file"><code>src/core/deliverable.rs</code> + <code>src/tools/deliverables.rs</code><span>交付文档的纯数据结构 / 渲染，与真正的原子落盘 + 按 ID 只读；<b>core 不碰 IO</b></span></div>
+    <div class="file"><code>src/core/review.rs</code><span>硬校验 DSL（<code>nonempty</code>/<code>minChars</code>/<code>match</code>/<code>minItems</code>/<code>containsAll</code>，未知规则一律判失败）+ 软校验接口</span></div>
+    <div class="file"><code>src/runtime/</code><span><code>AgentRuntime</code> 契约 + <code>MockRuntime</code>（不调模型，专把状态机跑穿）+ 审批 / 追问的 UI 等待通道</span></div>
+    <div class="file"><code>sql/schema.sql</code><span>SQLite schema（7 表 + 4 视图）：runs / events / tasks / agents / approvals / sessions / memories。<code>events</code> 有触发器拒绝 UPDATE；<code>memories</code> 现由 L1 经验真正写入</span></div>
+    <div class="file"><code>src/bin/serve.rs</code><span>axum：WS 推事件、HTTP 接命令、会话 / 回滚 / 取消 / 交付物接口、自动挂载 <code>web/dist</code></span></div>
+    <div class="file"><code>web/</code><span>React + Zustand + R3F 看板。<code>src/store.ts</code> 是前端侧的事件投影，与 Rust 的 reducer 各自实现、互相比对</span></div>
+    <div class="file"><code>web/src/TaskBoard.tsx</code><span>后墙任务状态板：CanvasTexture 画色块，随事件重绘（远处只认大色块，小字会糊成噪点）</span></div>
+    <div class="file"><code>tools/blender/make_office_kit.py</code><span>程序化建模脚本（Blender 5.3 headless）：桌子 / 椅子 / 显示器 / 角色 / 墙 / 书架 / 机柜，一次导出 <code>office-kit.glb</code></span></div>
+    <div class="file"><code>archive/ts-v1-src/</code><span>重写前的 TypeScript 实现，保留作对照</span></div>
+  </div>
+</section>
+
+<section id="a2">
+  <h2><span class="num">A2</span>下一刀切口</h2>
+  <p class="h2sub">按投入产出比排序，建议照这个顺序下手。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:44px">#</th><th style="width:40%">做什么</th><th>产出</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>主助理 planner 提示词</td><td>带任务图 JSON schema 强约束，输出不合法就重试</td></tr>
+        <tr><td>2</td><td>硬校验器</td><td><code>acceptance.kind='hard'</code> 的解释执行，先支持 5 种断言</td></tr>
+        <tr><td>3</td><td>3D 场景最小闭环</td><td>一个房间 + 一排工位 + 状态球，先跑通事件驱动再谈建模</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <span class="label">别跳第 3 步的引导顺序</span>
+    <p>先用<strong>一个方块</strong>代替 Avatar，把事件驱动跑通。等状态映射稳定了再换模型——否则改一次动画就要改一次逻辑。</p>
+  </div>
+</section>
+
+<footer>
+  <span>AI Agent Harness · 3D 办公室架构方案 · v1.2</span>
+  <span>2026-11-14 · 配套文件见 A1</span>
+</footer>
+
+</main>
+</div>
+
+<script>
+  // 目录高亮：滚动时同步当前章节
+  const links = [...document.querySelectorAll('#toc a')];
+  const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const setActive = (id) => links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+  const io = new IntersectionObserver((entries) => {
+    const visible = entries.filter(e => e.isIntersecting)
+      .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (visible) setActive(visible.target.id);
+  }, { rootMargin: '-10% 0px -70% 0px', threshold: 0 });
+  targets.forEach(t => io.observe(t));
+</script>
+</body>
+</html>

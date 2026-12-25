@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TokenBuddy</title>
+    <script>
+      // 主题必须在 React 挂载前定下来：否则第一帧是白底（或黑底），
+      // 人会看到界面"闪一下"才变成自己要的明暗 —— 这种闪烁比慢一点更难受。
+      (function () {
+        try {
+          var saved = localStorage.getItem('tokenbuddy.theme');
+          var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme = saved === 'light' || saved === 'dark' ? saved : dark ? 'dark' : 'light';
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

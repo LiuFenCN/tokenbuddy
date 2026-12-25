@@ -1,0 +1,61 @@
+# 仓库根目录默认只放行明确的开源内容，避免本机探针、截图、日志误入库
+/*
+!/src/
+!/web/
+!/assets/
+!/installer/
+!/docs/
+!/tests/
+!/tools/
+!/archive/
+!/sql/
+!/.gitignore
+!/LICENSE
+!/README.md
+!/SECURITY.md
+!/CONTRIBUTING.md
+!/CHANGELOG.md
+!/Cargo.toml
+!/Cargo.lock
+!/build.rs
+
+# 构建产物、依赖、运行时数据
+/target/
+/build/
+/dist/
+/data/
+/model-tests/
+/.workbuddy/
+/.tmp-persona-smoke/
+/web/node_modules/
+/web/dist/
+
+# 本机备份、日志、临时文件与缓存
+*.bak
+*.orig
+*.tmp
+*.log
+*.out
+*.err
+*.local.md
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+
+# tools/：保留维护过的测试脚本；排除探针、浏览器 profile、导入脚本与截图
+/tools/.filepeek-test-*/
+/tools/_*
+/tools/import_*.py
+/tools/*.png
+
+# docs/：内部工作日志、第三方拆解与部署记录只留本机
+/docs/backlog.md
+/docs/c1-first-run.md
+/docs/memory-plan-v2.md
+/docs/codex-teardown.md
+/docs/open-source-agent-teardown.md
+/docs/p0-recon-and-intent-plan.md
+/docs/skydive-desktop-control-borrow.md
+/docs/workbench-redesign-research.md
+/docs/development-notes.local.md
