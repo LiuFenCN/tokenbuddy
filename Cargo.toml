@@ -3,7 +3,7 @@ name = "tokenbuddy"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
-license = "AGPL-3.0-only"
+license-file = "LICENSE"
 readme = "README.md"
 description = "Local-first desktop AI agent workbench with a main assistant, sub-agents, approvals, memory, and project tooling."
 

@@ -76,4 +76,4 @@ node tools/e2e-shell-rollback.mjs
 
 ## 提交与许可
 
-提交 PR 即表示你同意以项目的 **AGPL-3.0-only** 许可证发布你的贡献（见 [LICENSE](LICENSE)）。请确保你有权提交相关内容，不包含第三方闭源代码、未授权素材或个人隐私数据。
+提交 PR 即表示你同意以项目的 **LiuFenCN NonCommercial Attribution License 1.0** 发布你的贡献，并授予作者 LiuFenCN 在商业授权协议中再许可该贡献的权利（见 [LICENSE](LICENSE)）。请确保你有权提交相关内容，不包含第三方闭源代码、未授权素材或个人隐私数据。

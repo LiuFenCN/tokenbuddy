@@ -4,7 +4,7 @@
   "type": "module",
   "version": "0.1.0",
   "description": "TokenBuddy desktop web UI",
-  "license": "AGPL-3.0-only",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

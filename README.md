@@ -4,7 +4,7 @@
   <p><strong>本地优先的桌面 AI Agent 工作台</strong><br>
   主助理拆活，子 Agent 并行执行；工具调用有审批，过程有事件流，经验能沉淀。</p>
   <p>
-    <a href="LICENSE">License: AGPL-3.0-only</a> ·
+    <a href="LICENSE">License: LiuFenCN NonCommercial Attribution 1.0</a> ·
     Windows 10/11 · Rust + React
   </p>
 </div>
@@ -169,6 +169,8 @@ node tools/e2e-shell-rollback.mjs # 命令副作用撤销
 
 ## 许可证
 
-本项目采用 **GNU Affero General Public License v3.0 only**（SPDX：`AGPL-3.0-only`）发布，完整条款见 [LICENSE](LICENSE)。
+本项目采用 **LiuFenCN NonCommercial Attribution License 1.0**（SPDX：`LicenseRef-LiuFenCN-NonCommercial-1.0`，基于 PolyForm Noncommercial 1.0.0 + Additional Attribution Terms）发布，完整条款见 [LICENSE](LICENSE)，版权声明见 [NOTICE](NOTICE)，商业授权说明见 [COMMERCIAL.md](COMMERCIAL.md)。
 
-如果你修改并通过网络向用户提供本程序（或其修改版本），需要按 AGPL-3.0 的要求向这些用户提供对应源码。第三方依赖遵循各自许可证。
+- 非商业用途免费；任何分发副本和使用本软件的产品界面 / 关于页都必须展示仓库、作者和联系方式。
+- 商业用途（包括企业内部生产使用、SaaS、收费产品、客户交付等）需事先取得作者书面授权：LiuFenCN（六六）· 792818521@qq.com · <https://github.com/LiuFenCN/tokenbuddy>。
+- 2026-12-30 之前已发布的版本仍按原 AGPL-3.0 授权，已授予的权利不可撤销；详见 [LICENSE-CHANGE.md](LICENSE-CHANGE.md)。第三方依赖遵循各自许可证。

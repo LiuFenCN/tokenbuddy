@@ -1501,6 +1501,12 @@ export function Settings({
           </div>
         )}
 
+        <div className="settings-attribution">
+          <span>TokenBuddy · 作者 LiuFenCN（六六）</span>
+          <a href="https://github.com/LiuFenCN/tokenbuddy" target="_blank" rel="noreferrer">仓库</a>
+          <a href="mailto:792818521@qq.com">792818521@qq.com</a>
+          <span>LiuFenCN NonCommercial Attribution License 1.0 · 商业使用需授权</span>
+        </div>
         <footer className="settings-foot">
           {err && <span className="settings-err">{err}</span>}
           {!err && save === 'saving' && <span className="settings-status">保存中…</span>}
