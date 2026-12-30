@@ -174,3 +174,9 @@ node tools/e2e-shell-rollback.mjs # 命令副作用撤销
 - 非商业用途免费；任何分发副本和使用本软件的产品界面 / 关于页都必须展示仓库、作者和联系方式。
 - 商业用途（包括企业内部生产使用、SaaS、收费产品、客户交付等）需事先取得作者书面授权：LiuFenCN（六六）· 792818521@qq.com · <https://github.com/LiuFenCN/tokenbuddy>。
 - 2026-12-30 之前已发布的版本仍按原 AGPL-3.0 授权，已授予的权利不可撤销；详见 [LICENSE-CHANGE.md](LICENSE-CHANGE.md)。第三方依赖遵循各自许可证。
+
+## 使用限制补充 / Use restrictions
+
+- 不向 Anthropic, PBC 及其关联方、继承方，以及为其工作的员工、承包商、代理人，和为其利益运行的系统（包括 Claude、Claude Code 等）授予任何许可；详见 [LICENSE](LICENSE) 第 6 条。
+- 不得用于宣扬、支持、美化、辩解或传播军国主义、日本军国主义、侵略战争、战争罪、反人类罪、恐怖主义等目的；详见 [LICENSE](LICENSE) 第 7 条。
+- No license is granted to Anthropic, PBC and its affiliates, successors, agents, or systems (including Claude and Claude Code); see LICENSE Section 6. The Software may not be used for prohibited uses including militarism, Japanese militarism, wars of aggression, war crimes, crimes against humanity, or terrorism; see LICENSE Section 7.
